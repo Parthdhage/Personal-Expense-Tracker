@@ -1,32 +1,24 @@
 <?php
 require('config.php');
-if (isset($_REQUEST['firstname'])) {
-  if ($_REQUEST['password'] == $_REQUEST['confirm_password']) {
-    $firstname = stripslashes($_REQUEST['firstname']);
-    $firstname = mysqli_real_escape_string($con, $firstname);
-    $lastname = stripslashes($_REQUEST['lastname']);
-    $lastname = mysqli_real_escape_string($con, $lastname);
-
-    $email = stripslashes($_REQUEST['email']);
-    $email = mysqli_real_escape_string($con, $email);
-
-
-    $password = stripslashes($_REQUEST['password']);
-    $password = mysqli_real_escape_string($con, $password);
-
-
-   
-
-    $query = "INSERT into `users` (firstname, lastname, password, email) VALUES ('$firstname','$lastname', '" . md5($password) . "', '$email' )";
-    $result = mysqli_query($con, $query);
-    if ($result) {
-      header("Location: login.php");
+$error = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $firstname = trim((string)($_POST['firstname'] ?? '')); $lastname = trim((string)($_POST['lastname'] ?? ''));
+    $email = trim((string)($_POST['email'] ?? '')); $password = (string)($_POST['password'] ?? '');
+    if (!$firstname || strlen($firstname) > 50 || !$lastname || strlen($lastname) > 25) $error = 'Enter first and last names within 50 and 25 bytes.';
+    elseif (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 50) $error = 'Enter a valid email address of at most 50 bytes.';
+    elseif (!valid_password($password) || $password !== ($_POST['confirm_password'] ?? '')) $error = 'Use a password of 8–72 bytes and enter the same confirmation.';
+    else {
+        try {
+            db_query('INSERT INTO users (firstname, lastname, password, email) VALUES (?, ?, ?, ?)', [$firstname, $lastname, password_hash($password, PASSWORD_DEFAULT), $email]);
+            redirect('login.php');
+        } catch (mysqli_sql_exception $exception) {
+            if ($exception->getCode() !== 1062) throw $exception;
+            $error = 'An account with that email already exists.';
+        }
     }
-  } else {
-    echo ("ERROR: Please Check Your Password & Confirmation password");
-  }
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -152,8 +144,10 @@ if (isset($_REQUEST['firstname'])) {
 
 <body>
   <div class="signup-form">
-    <form action="" method="POST" autocomplete="off">
+    <form action="" method="POST" autocomplete="off"><?php echo csrf_field(); ?>
       <h2>Register</h2>
+      <p>Use a password of 8–72 bytes.</p>
+      <?php if ($error): ?><p role="alert"><?php echo e($error); ?></p><?php endif; ?>
       <div class="form-group">
         <div class="row">
           <div class="col"><input type="text" class="form-control" name="firstname" placeholder="First Name" required="required"></div>
@@ -180,7 +174,7 @@ if (isset($_REQUEST['firstname'])) {
 <script src="js/jquery.slim.min.js"></script>
 <script src="js/bootstrap.min.js"></script>
 <!-- Croppie -->
-<script src="js/profile-picture.js"></script>
+
 <!-- Menu Toggle Script -->
 <script>
   $("#menu-toggle").click(function(e) {

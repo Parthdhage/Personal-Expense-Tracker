@@ -1,63 +1,37 @@
 # Personal Expense Tracker
 
-The Expense Tracking Database Management System `DBMS` project is a user-friendly application that allows an unlimited number of users to register, log in, and efficiently manage their personal expenses across diverse categories. Users have the flexibility to add, view, and delete expenses, providing a seamless experience for tracking their financial activities. The system also empowers users to manage expenses by sorting them based on months and categories, facilitating a clear overview of their spending habits. Moreover, the DBMS generates detailed expense reports on a daily, monthly, and yearly basis, assisting users in making informed financial decisions. This project simplifies expense tracking and enhances financial management for users of all backgrounds
+A PHP/MySQL learning app for recording expenses and viewing category/date reports. **This is a fork of [EbeyJoeRegi/Personal-Expense-Tracker](https://github.com/EbeyJoeRegi/Personal-Expense-Tracker)**. The original UI and license attribution are retained. The account, validation and query cleanup below are later maintenance changes; do not present the entire upstream project as original work.
 
-## Installation
+## Run locally
 
-1. **Download and Install XAMPP :**
-   - Go to [https://www.apachefriends.org/index.html](https://www.apachefriends.org/index.html) and download XAMPP.
+Use PHP 8.2+ with mysqli and MySQL/MariaDB (a local XAMPP setup is suitable).
 
-2. **Start XAMPP :**
-   - Open the XAMPP control panel.
-   - Start the Apache and MySQL services.
+1. Clone `https://github.com/Parthdhage/Personal-Expense-Tracker.git` into your local web root.
+2. Create a database named dailyexpense and import PersonalExpenseTracker.sql.
+3. Copy config.local.example.php to config.local.php and set local connection values. That file is ignored by Git.
+4. Start Apache/MySQL and open the project folder in your browser. Alternatively run `php -S 127.0.0.1:8080` from the repository and open that address.
+5. Register your own demo account. Add 12.50 as an expense, edit it, generate a report and delete it.
 
-3. **Access `htdocs` Directory :**
-   - In your XAMPP installation directory, navigate to the `htdocs` folder.
-   - This is where you'll place your web projects.
+The inherited SQL includes sample accounts/expenses. Create your own account rather than relying on shared demo passwords. Existing installations must back up their database and run migrations/001_account_and_money_fields.sql once; do not run it again on the updated fresh schema. Resolve duplicate emails before adding the unique constraint.
 
-4. **Fork and Clone the Repository :**
-   - Fork the repository to your GitHub account by clicking the "Fork" button at the top right of the repository page.
-   - Open a terminal or command prompt.
-   - Navigate to the `htdocs` directory in your XAMPP installation folder:
-     ```bash
-     cd /path/to/xampp/htdocs
-     ```
-   - Clone the forked repository from your account:
-     ```bash
-     git clone https://github.com/EbeyJoeRegi/Personal-Expense-Tracker.git
-     ```
+## Changes in this fork
 
-5. **Setting up the Database :**
-   - Open phpMyAdmin by going to `http://localhost/phpmyadmin` in your browser.
-   - Log in using the default credentials ( username: `root`, no password by default ).
-   - Create a new database:
-     - Click on "Databases" in the top menu.
-     - Enter a name for the database - `dailyexpense` and choose the appropriate collation ( usually `utf8_general_ci` ).
-     - Click "Create".
-   - Import the SQL file from the repository:
-     - Click on the newly created database from the left sidebar.
-     - Choose "Import" from the top menu.
-     - Click "Choose File" and select the SQL file provided in the repository.
-     - Click "Go" to import the data into the database.
+- Parameterized account and expense writes and date-report filters.
+- PHP password_hash/password_verify, with a legacy MD5 verification path that upgrades an old hash after a successful login.
+- A working current-password/confirmation update flow, regenerated login sessions and POST form CSRF checks.
+- Escaped displayed user values, validated positive two-decimal expense amounts and real calendar dates, and user-scoped edit/delete queries.
+- DECIMAL money values, DATE expense dates, longer password storage and unique account email.
+- Removed the unused upload handler that referenced a missing schema field. Profiles use a static avatar; image upload is not an implemented feature.
+- Corrected report month iteration so month-end starting dates do not skip a month.
 
-## Usage
+## Check
 
-1. **Access the Project :**
-   - Open your browser and type `http://localhost/repository-folder-name` to access the project.
-   - Replace `repository-folder-name` with the name of the folder created during the cloning process (By default : `DailyExpense-System`).
-   
-2. **Default Login Credentials**
+```sh
+php tests/helpers_test.php
+```
 
-   - Upon accessing the web application for the first time, use the following default login credentials:
-     - **Email** : anjalita@sjec.in
-     - **Password** : asdf1973
+Also syntax-check PHP files and manually verify registration, login, password change, expense edit/delete and reports against a fresh database. See [the manual checks](tests/MANUAL.md) and [change explanation](docs/CHANGES.md). Helper tests do not replace database integration tests.
 
-3. **Work on the Project:**
-   - Any changes made within the cloned repository will reflect on the localhost URL (e.g., `http://localhost/DailyExpense-System`).
-   
-4. **Manage XAMPP Services:**
-   - Use the XAMPP control panel to start/stop Apache, MySQL, and other services as needed.
+This remains a local learning app. Production hosting, password recovery, login rate limiting, backups and auditing are outside its current scope.
 
----
-
-![Home Page](uploads/Home-Page.png)
+![Original dashboard](uploads/Home-Page.png)

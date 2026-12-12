@@ -1,79 +1,30 @@
 <?php
-include("session.php");
-$update = false;
-$del = false;
-$expenseamount = "";
-$expensedate = date("Y-m-d");
-$expensecategory = "";
-if (isset($_POST['add'])) {
-    $expenseamount = $_POST['expenseamount'];
-    $expensedate = $_POST['expensedate'];
-    $expensecategory = $_POST['expensecategory'];
-
-    $expenses = "INSERT INTO expenses (user_id, expense,expensedate,expensecategory) VALUES ('$userid', '$expenseamount','$expensedate','$expensecategory')";
-    $result = mysqli_query($con, $expenses) or die("Something Went Wrong!");
-    header('location: add_expense.php');
+include('session.php');
+$update = isset($_GET['edit']); $del = isset($_GET['delete']);
+$expenseamount = ''; $expensedate = date('Y-m-d'); $expensecategory = ''; $error = '';
+$id = null;
+if ($update || $del) {
+    $id = filter_var($_GET[$update ? 'edit' : 'delete'], FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    if (!$id) { http_response_code(400); exit('Invalid expense ID.'); }
+    $record = db_query('SELECT * FROM expenses WHERE user_id = ? AND expense_id = ?', [$userid, $id])->fetch_assoc();
+    if (!$record) { http_response_code(404); exit('Expense not found for this account.'); }
+    $expenseamount = $record['expense']; $expensedate = $record['expensedate']; $expensecategory = $record['expensecategory'];
 }
-
-if (isset($_POST['update'])) {
-    $id = $_GET['edit'];
-    $expenseamount = $_POST['expenseamount'];
-    $expensedate = $_POST['expensedate'];
-    $expensecategory = $_POST['expensecategory'];
-
-    $sql = "UPDATE expenses SET expense='$expenseamount', expensedate='$expensedate', expensecategory='$expensecategory' WHERE user_id='$userid' AND expense_id='$id'";
-    if (mysqli_query($con, $sql)) {
-        echo "Records were updated successfully.";
-    } else {
-        echo "ERROR: Could not able to execute $sql. " . mysqli_error($con);
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (isset($_POST['delete']) && $del) {
+        db_query('DELETE FROM expenses WHERE user_id = ? AND expense_id = ?', [$userid, $id]); redirect('manage_expense.php');
     }
-    header('location: manage_expense.php');
-}
-
-if (isset($_POST['delete'])) {
-    $id = $_GET['delete'];
-    $expenseamount = $_POST['expenseamount'];
-    $expensedate = $_POST['expensedate'];
-    $expensecategory = $_POST['expensecategory'];
-
-    $sql = "DELETE FROM expenses WHERE user_id='$userid' AND expense_id='$id'";
-    if (mysqli_query($con, $sql)) {
-        echo "Records were updated successfully.";
-    } else {
-        echo "ERROR: Could not able to execute $sql. " . mysqli_error($con);
-    }
-    header('location: manage_expense.php');
-}
-
-if (isset($_GET['edit'])) {
-    $id = $_GET['edit'];
-    $update = true;
-    $record = mysqli_query($con, "SELECT * FROM expenses WHERE user_id='$userid' AND expense_id=$id");
-    if (mysqli_num_rows($record) == 1) {
-        $n = mysqli_fetch_array($record);
-        $expenseamount = $n['expense'];
-        $expensedate = $n['expensedate'];
-        $expensecategory = $n['expensecategory'];
-    } else {
-        echo ("WARNING: AUTHORIZATION ERROR: Trying to Access Unauthorized data");
-    }
-}
-
-if (isset($_GET['delete'])) {
-    $id = $_GET['delete'];
-    $del = true;
-    $record = mysqli_query($con, "SELECT * FROM expenses WHERE user_id='$userid' AND expense_id=$id");
-
-    if (mysqli_num_rows($record) == 1) {
-        $n = mysqli_fetch_array($record);
-        $expenseamount = $n['expense'];
-        $expensedate = $n['expensedate'];
-        $expensecategory = $n['expensecategory'];
-    } else {
-        echo ("WARNING: AUTHORIZATION ERROR: Trying to Access Unauthorized data");
-    }
+    $expenseamount = (string)($_POST['expenseamount'] ?? ''); $expensedate = (string)($_POST['expensedate'] ?? ''); $expensecategory = (string)($_POST['expensecategory'] ?? '');
+    $category = db_query('SELECT category_id FROM expense_categories WHERE category_name = ?', [$expensecategory])->fetch_assoc();
+    if (!valid_amount($expenseamount) || !valid_date($expensedate) || !$category) $error = 'Enter a positive amount up to 999999.99, a valid date, and a listed category.';
+    elseif (isset($_POST['update']) && $update) {
+        db_query('UPDATE expenses SET expense = ?, expensedate = ?, expensecategory = ? WHERE user_id = ? AND expense_id = ?', [$expenseamount, $expensedate, $expensecategory, $userid, $id]); redirect('manage_expense.php');
+    } elseif (isset($_POST['add']) && !$update && !$del) {
+        db_query('INSERT INTO expenses (user_id, expense, expensedate, expensecategory) VALUES (?, ?, ?, ?)', [$userid, $expenseamount, $expensedate, $expensecategory]); redirect('manage_expense.php');
+    } else { http_response_code(400); exit('Invalid expense operation.'); }
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -112,8 +63,8 @@ if (isset($_GET['delete'])) {
     <div class="border-right" id="sidebar-wrapper">
       <div class="user">
         <img class="img img-fluid rounded-circle" src="uploads\default_profile.png" width="120">
-        <h5><?php echo $username ?></h5>
-        <p><?php echo $useremail ?></p>
+        <h5><?php echo e($username); ?></h5>
+        <p><?php echo e($useremail); ?></p>
       </div>
       <div class="sidebar-heading">Management</div>
       <div class="list-group list-group-flush">
@@ -147,23 +98,24 @@ if (isset($_GET['delete'])) {
             </nav>
 
             <div class="container">
+                <?php if ($error): ?><p role="alert"><?php echo e($error); ?></p><?php endif; ?>
                
                 <div class="row ">
 
                     <div class="col-md-3"></div>
 
                     <div class="col-md" style="margin:0 auto;">
-                        <form action="" method="POST">
+                        <form action="" method="POST"><?php echo csrf_field(); ?>
                             <div class="form-group row" style="margin-top: 20px;">
                                 <label for="expenseamount" class="col-sm-6 col-form-label"><b>Enter Amount</b></label>
                                 <div class="col-md-6">
-                                    <input type="number" class="form-control col-sm-12" value="<?php echo $expenseamount; ?>" id="expenseamount" name="expenseamount" required>
+                                    <input type="number" min="0.01" max="999999.99" step="0.01" class="form-control col-sm-12" value="<?php echo e($expenseamount); ?>" id="expenseamount" name="expenseamount" required>
                                 </div>
                             </div>
                             <div class="form-group row">
                                 <label for="expensedate" class="col-sm-6 col-form-label"><b>Date</b></label>
                                 <div class="col-md-6">
-                                    <input type="date" class="form-control col-sm-12" value="<?php echo $expensedate; ?>" name="expensedate" id="expensedate" required>
+                                    <input type="date" class="form-control col-sm-12" value="<?php echo e($expensedate); ?>" name="expensedate" id="expensedate" required>
                                 </div>
                             </div>
 <fieldset class="form-group">
@@ -177,8 +129,9 @@ if (isset($_GET['delete'])) {
 
                 while ($row = mysqli_fetch_assoc($categories_result)) {
                     $category_name = $row['category_name'];
+                    $safe_category = e($category_name);
                     $selected = ($category_name === $expensecategory) ? 'selected' : '';
-                    echo "<option value=\"$category_name\" $selected>$category_name</option>";
+                    echo "<option value=\"$safe_category\" $selected>$safe_category</option>";
                 }
                 ?>
             </select>

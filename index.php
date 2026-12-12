@@ -120,8 +120,8 @@ $total_expense_amount = '0' + mysqli_fetch_assoc($total_expense)['SUM(expense)']
     <div class="border-right" id="sidebar-wrapper">
       <div class="user">
         <img class="img img-fluid rounded-circle" src="uploads\default_profile.png" width="120">
-        <h5><?php echo $username ?></h5>
-        <p><?php echo $useremail ?></p>
+        <h5><?php echo e($username); ?></h5>
+        <p><?php echo e($useremail); ?></p>
       </div>
       <div class="sidebar-heading">Management</div>
       <div class="list-group list-group-flush">
@@ -163,7 +163,7 @@ $total_expense_amount = '0' + mysqli_fetch_assoc($total_expense)['SUM(expense)']
       <div class="card text-center">
         <div class="card-body">
           <h5 class="card-title">Today's Expense</h5>
-          <p class="card-text">₹<?php echo $today_expense_amount; ?></p>
+          <p class="card-text">₹<?php echo e($today_expense_amount); ?></p>
         </div>
       </div>
     </div>
@@ -171,7 +171,7 @@ $total_expense_amount = '0' + mysqli_fetch_assoc($total_expense)['SUM(expense)']
       <div class="card text-center">
         <div class="card-body">
           <h5 class="card-title">Yesterday's Expense</h5>
-          <p class="card-text">₹<?php echo $yesterday_expense_amount; ?></p>
+          <p class="card-text">₹<?php echo e($yesterday_expense_amount); ?></p>
         </div>
       </div>
     </div>
@@ -179,7 +179,7 @@ $total_expense_amount = '0' + mysqli_fetch_assoc($total_expense)['SUM(expense)']
       <div class="card text-center">
         <div class="card-body">
           <h5 class="card-title">Last 7Day's Expense</h5>
-          <p class="card-text">₹<?php echo $this_week_expense_amount; ?></p>
+          <p class="card-text">₹<?php echo e($this_week_expense_amount); ?></p>
         </div>
       </div>
     </div>
@@ -187,7 +187,7 @@ $total_expense_amount = '0' + mysqli_fetch_assoc($total_expense)['SUM(expense)']
       <div class="card text-center">
         <div class="card-body">
           <h5 class="card-title">Last 30Day's Expense</h5>
-          <p class="card-text">₹<?php echo $this_month_expense_amount; ?></p>
+          <p class="card-text">₹<?php echo e($this_month_expense_amount); ?></p>
         </div>
       </div>
     </div>
@@ -195,7 +195,7 @@ $total_expense_amount = '0' + mysqli_fetch_assoc($total_expense)['SUM(expense)']
       <div class="card text-center">
         <div class="card-body">
           <h5 class="card-title">Current Year Expense</h5>
-          <p class="card-text">₹<?php echo $this_year_expense_amount; ?></p>
+          <p class="card-text">₹<?php echo e($this_year_expense_amount); ?></p>
         </div>
       </div>
     </div>
@@ -203,7 +203,7 @@ $total_expense_amount = '0' + mysqli_fetch_assoc($total_expense)['SUM(expense)']
       <div class="card text-center">
         <div class="card-body">
           <h5 class="card-title">Total Expense</h5>
-          <p class="card-text">₹<?php echo $total_expense_amount; ?></p>
+          <p class="card-text">₹<?php echo e($total_expense_amount); ?></p>
         </div>
       </div>
     </div>
@@ -280,7 +280,7 @@ $total_expense_amount = '0' + mysqli_fetch_assoc($total_expense)['SUM(expense)']
     var ctx = document.getElementById('expense_category_pie').getContext('2d');
 
 var categories = [<?php while ($a = mysqli_fetch_array($exp_category_dc)) {
-    echo '"' . $a['expensecategory'] . '",';
+    echo json_encode($a['expensecategory'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ',';
 } ?>];
 var expenses = [<?php while ($b = mysqli_fetch_array($exp_amt_dc)) {
     echo '"' . $b['SUM(expense)'] . '",';

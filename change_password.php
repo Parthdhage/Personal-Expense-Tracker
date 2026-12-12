@@ -1,7 +1,19 @@
 <?php
-include("session.php");
-$exp_fetched = mysqli_query($con, "SELECT * FROM expenses WHERE user_id = '$userid'");
+include('session.php');
+$message = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $current = (string)($_POST['curr_password'] ?? ''); $password = (string)($_POST['new_password'] ?? '');
+    $stored = db_query('SELECT password FROM users WHERE user_id = ?', [$userid])->fetch_assoc()['password'];
+    if (!matches_password($current, $stored)) $message = 'Current password is incorrect.';
+    elseif (!valid_password($password) || $password !== ($_POST['confirm_new_password'] ?? '')) $message = 'Use 8–72 bytes and match the confirmation.';
+    else {
+        db_query('UPDATE users SET password = ? WHERE user_id = ?', [password_hash($password, PASSWORD_DEFAULT), $userid]);
+        session_regenerate_id(true); unset($_SESSION['csrf']);
+        $message = 'Password updated.';
+    }
+}
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -33,8 +45,8 @@ $exp_fetched = mysqli_query($con, "SELECT * FROM expenses WHERE user_id = '$user
     <div class="border-right" id="sidebar-wrapper">
       <div class="user">
         <img class="img img-fluid rounded-circle" src="uploads\default_profile.png" width="120">
-        <h5><?php echo $username ?></h5>
-        <p><?php echo $useremail ?></p>
+        <h5><?php echo e($username); ?></h5>
+        <p><?php echo e($useremail); ?></p>
       </div>
       <div class="sidebar-heading">Management</div>
       <div class="list-group list-group-flush">
@@ -72,7 +84,7 @@ $exp_fetched = mysqli_query($con, "SELECT * FROM expenses WHERE user_id = '$user
                         </li>
                         <li class="nav-item dropdown">
                             <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                                <img class="img img-fluid rounded-circle" src="<?php echo $userprofile ?>" width="25">
+                                <img class="img img-fluid rounded-circle" src="<?php echo e($userprofile); ?>" width="25">
                             </a>
                             <div class="dropdown-menu dropdown-menu-right" aria-labelledby="navbarDropdown">
                                 <a class="dropdown-item" href="#">Your Profile</a>
@@ -86,16 +98,17 @@ $exp_fetched = mysqli_query($con, "SELECT * FROM expenses WHERE user_id = '$user
             </nav>
 
             <div class="container-fluid">
-                <h5>Hi <?php echo $firstname ?>! You can change your password here</h5>
+                <?php if ($message): ?><p role="status"><?php echo e($message); ?></p><?php endif; ?>
+                <h5>Hi <?php echo e($firstname); ?>! You can change your password here</h5>
                 <div class="row mt-3">
                     <div class="col-md">
-                        <form class="form" action="" method="post" id="registrationForm" autocomplete="off">
+                        <form class="form" action="" method="post" id="registrationForm" autocomplete="off"><?php echo csrf_field(); ?>
                             <div class="form-group">
                                 <div class="col">
                                     <label for="password">
                                         Enter Current Password
                                     </label>
-                                    <input type="password" class="form-control" name="curr_password" id="password" placeholder="New Password">
+                                    <input type="password" class="form-control" name="curr_password" id="current_password" required autocomplete="current-password">
                                 </div>
                             </div>
                             <div class="form-group">
@@ -103,7 +116,7 @@ $exp_fetched = mysqli_query($con, "SELECT * FROM expenses WHERE user_id = '$user
                                     <label for="password">
                                         Enter New Password
                                     </label>
-                                    <input type="password" class="form-control" name="new_password" id="password" placeholder="New Password">
+                                    <input type="password" class="form-control" name="new_password" id="new_password" minlength="8" maxlength="72" required placeholder="New Password">
                                 </div>
                             </div>
                             <div class="form-group">
@@ -112,7 +125,7 @@ $exp_fetched = mysqli_query($con, "SELECT * FROM expenses WHERE user_id = '$user
                                     <label for="password2">
                                         Confirm New Password
                                     </label>
-                                    <input type="password" class="form-control" name="confirm_new_password" id="confirm_password" placeholder="Confirm Password">
+                                    <input type="password" class="form-control" name="confirm_new_password" minlength="8" maxlength="72" required id="confirm_password" placeholder="Confirm Password">
                                 </div>
                             </div>
                             <div class="form-group">

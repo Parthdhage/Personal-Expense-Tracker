@@ -2,9 +2,11 @@
     include("session.php");
 
     if ($_SERVER["REQUEST_METHOD"] == "POST") {
-        $reportType = $_POST['report_type'];
-        $startDate = $_POST['start_date'];
-        $endDate = $_POST['end_date'];
+        $reportType = (string)($_POST['report_type'] ?? '');
+        $startDate = (string)($_POST['start_date'] ?? '');
+        $endDate = (string)($_POST['end_date'] ?? '');
+        if (!valid_date($startDate) || !valid_date($endDate) || $startDate > $endDate || (strtotime($endDate) - strtotime($startDate)) > 366 * 10 * 86400) { http_response_code(400); exit('Choose valid ordered dates spanning no more than ten years.'); }
+        if (!in_array($reportType, ['datewise', 'monthwise', 'yearwise'], true)) { http_response_code(400); exit('Invalid report type.'); }
 
         $query = "";
         $tableHeader = '';
@@ -12,24 +14,24 @@
 
         switch ($reportType) {
             case 'datewise':
-                $query = "SELECT DATE(expensedate) AS period, SUM(expense) AS totalExpense FROM expenses WHERE user_id = '$userid' AND expensedate BETWEEN '$startDate' AND '$endDate' GROUP BY period";
+                $query = "SELECT DATE(expensedate) AS period, SUM(expense) AS totalExpense FROM expenses WHERE user_id = ? AND expensedate BETWEEN ? AND ? GROUP BY period";
                 $tableHeader = 'Date';
                 $periodDates = generateDateRange($startDate, $endDate);
                 break;
             case 'monthwise':
-                $query = "SELECT YEAR(expensedate) AS year, MONTH(expensedate) AS month, SUM(expense) AS totalExpense FROM expenses WHERE user_id = '$userid' AND expensedate BETWEEN '$startDate' AND '$endDate' GROUP BY year, month";
+                $query = "SELECT YEAR(expensedate) AS year, MONTH(expensedate) AS month, SUM(expense) AS totalExpense FROM expenses WHERE user_id = ? AND expensedate BETWEEN ? AND ? GROUP BY year, month";
                 $tableHeader = 'Year-Month';
                 $periodDates = generateMonthYearRange($startDate, $endDate);
                 break;
             case 'yearwise':
-                $query = "SELECT YEAR(expensedate) AS year, SUM(expense) AS totalExpense FROM expenses WHERE user_id = '$userid' AND expensedate BETWEEN '$startDate' AND '$endDate' GROUP BY year";
+                $query = "SELECT YEAR(expensedate) AS year, SUM(expense) AS totalExpense FROM expenses WHERE user_id = ? AND expensedate BETWEEN ? AND ? GROUP BY year";
                 $tableHeader = 'Year';
                 $periodDates = generateYearRange($startDate, $endDate);
                 break;
         }
 
         if ($query !== "") {
-            $exp_fetched = mysqli_query($con, $query);
+            $exp_fetched = db_query($query, [$userid, $startDate, $endDate]);
         }
     }
 
@@ -47,7 +49,7 @@
 
     function generateMonthYearRange($startDate, $endDate) {
         $periodDates = array();
-        $currentDate = strtotime($startDate);
+        $currentDate = strtotime(date('Y-m-01', strtotime($startDate)));
 
         while ($currentDate <= strtotime($endDate)) {
             $periodDates[] = date('Y-m', $currentDate);
@@ -100,8 +102,8 @@
         <div class="border-right" id="sidebar-wrapper">
         <div class="user">
             <img class="img img-fluid rounded-circle" src="uploads\default_profile.png" width="120">
-            <h5><?php echo $username ?></h5>
-            <p><?php echo $useremail ?></p>
+            <h5><?php echo e($username); ?></h5>
+            <p><?php echo e($useremail); ?></p>
         </div>
         <div class="sidebar-heading">Management</div>
         <div class="list-group list-group-flush">
@@ -134,7 +136,7 @@
                 <div class="container-fluid">   
                     <div class="row justify-content-center">
                         <div class="col-md-6">
-                            <form method="POST" action="">
+                            <form method="POST" action=""><?php echo csrf_field(); ?>
                         <div class="form-group row"  style="padding-top: 25px;">
         <label for="report_type" class="col-sm-6 col-form-label"><b>Select Report Type:</b></label>
         <div class="col-md-6">

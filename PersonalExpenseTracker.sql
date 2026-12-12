@@ -22,8 +22,8 @@ SET time_zone = "+00:00";
 CREATE TABLE `expenses` (
   `expense_id` int(20) NOT NULL,
   `user_id` varchar(15) NOT NULL,
-  `expense` int(20) NOT NULL,
-  `expensedate` varchar(15) NOT NULL,
+  `expense` decimal(10,2) NOT NULL,
+  `expensedate` date NOT NULL,
   `expensecategory` varchar(50) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
@@ -91,7 +91,7 @@ CREATE TABLE `users` (
   `firstname` varchar(50) NOT NULL,
   `lastname` varchar(25) NOT NULL,
   `email` varchar(50) NOT NULL,
-  `password` varchar(50) NOT NULL
+  `password` varchar(255) NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_swedish_ci;
 
 --
@@ -122,7 +122,8 @@ ALTER TABLE `expense_categories`
 -- Indexes for table `users`
 --
 ALTER TABLE `users`
-  ADD PRIMARY KEY (`user_id`);
+  ADD PRIMARY KEY (`user_id`),
+  ADD UNIQUE KEY `users_email_unique` (`email`);
 
 --
 -- AUTO_INCREMENT for dumped tables

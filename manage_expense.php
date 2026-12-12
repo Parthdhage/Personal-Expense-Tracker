@@ -63,8 +63,8 @@ $exp_fetched = mysqli_query($con, "SELECT * FROM expenses WHERE user_id = '$user
     <div class="border-right" id="sidebar-wrapper">
       <div class="user">
         <img class="img img-fluid rounded-circle" src="uploads\default_profile.png" width="120">
-        <h5><?php echo $username ?></h5>
-        <p><?php echo $useremail ?></p>
+        <h5><?php echo e($username); ?></h5>
+        <p><?php echo e($useremail); ?></p>
       </div>
       <div class="sidebar-heading">Management</div>
       <div class="list-group list-group-flush">
@@ -119,15 +119,15 @@ $exp_fetched = mysqli_query($con, "SELECT * FROM expenses WHERE user_id = '$user
                             </thead>
                             <?php $count=1; while ($row = mysqli_fetch_array($exp_fetched)) { ?>
                                 <tr>
-                                    <td class="text-center"><?php echo $count;?></td>
-                                    <td class="text-center"><?php echo $row['expensedate']; ?></td>
-                                    <td class="text-center"><?php echo $row['expense']; ?></td>
-                                    <td class="text-center"><?php echo $row['expensecategory']; ?></td>
+                                    <td class="text-center"><?php echo e($count); ?></td>
+                                    <td class="text-center"><?php echo e($row['expensedate']); ?></td>
+                                    <td class="text-center"><?php echo e($row['expense']); ?></td>
+                                    <td class="text-center"><?php echo e($row['expensecategory']); ?></td>
                                     <td class="text-center">
-                                        <a href="add_expense.php?edit=<?php echo $row['expense_id']; ?>" class="btn btn-primary btn-sm" style="border-radius:0%;">Edit</a>
+                                        <a href="add_expense.php?edit=<?php echo e($row['expense_id']); ?>" class="btn btn-primary btn-sm" style="border-radius:0%;">Edit</a>
                                     </td>
                                     <td class="text-center">
-                                        <a href="add_expense.php?delete=<?php echo $row['expense_id']; ?>" class="btn btn-danger btn-sm" style="border-radius:0%;">Delete</a>
+                                        <a href="add_expense.php?delete=<?php echo e($row['expense_id']); ?>" class="btn btn-danger btn-sm" style="border-radius:0%;">Delete</a>
                                     </td>
                                 </tr>
                             <?php $count++; } ?>

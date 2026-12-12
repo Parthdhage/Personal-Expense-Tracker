@@ -1,25 +1,22 @@
 <?php
 require('config.php');
-session_start();
-$errormsg = "";
-if (isset($_POST['email'])) {
-
-  $email = stripslashes($_REQUEST['email']);
-  $email = mysqli_real_escape_string($con, $email);
-  $password = stripslashes($_REQUEST['password']);
-  $password = mysqli_real_escape_string($con, $password);
-  $query = "SELECT * FROM `users` WHERE email='$email'and password='" . md5($password) . "'";
-  $result = mysqli_query($con, $query) or die(mysqli_error($con));
-  $rows = mysqli_num_rows($result);
-  if ($rows == 1) {
-    $_SESSION['email'] = $email;
-    header("Location: index.php");
-  } else {
-    $errormsg  = "Wrong";
-  }
-} else {
+$errormsg = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $email = trim((string)($_POST['email'] ?? ''));
+    $password = (string)($_POST['password'] ?? '');
+    $user = db_query('SELECT user_id, password FROM users WHERE email = ?', [$email])->fetch_assoc();
+    if ($user && matches_password($password, $user['password'])) {
+        if (password_needs_rehash($user['password'], PASSWORD_DEFAULT)) {
+            db_query('UPDATE users SET password = ? WHERE user_id = ?', [password_hash($password, PASSWORD_DEFAULT), (int)$user['user_id']]);
+        }
+        session_regenerate_id(true);
+        $_SESSION['user_id'] = (int)$user['user_id']; unset($_SESSION['csrf']);
+        redirect('index.php');
+    }
+    $errormsg = 'Email or password is incorrect.';
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -89,9 +86,10 @@ if (isset($_POST['email'])) {
 
 <body>
   <div class="login-form">
-    <form action="" method="POST" autocomplete="off">
+    <form action="" method="POST" autocomplete="off"><?php echo csrf_field(); ?>
       <h2 class="text-center">Personal Expense Tracker</h2>
       <p class="hint-text">Login Panel</p>
+      <?php if ($errormsg): ?><p role="alert"><?php echo e($errormsg); ?></p><?php endif; ?>
       <div class="form-group">
         <input type="text" name="email" class="form-control" placeholder="Email" required="required">
       </div>

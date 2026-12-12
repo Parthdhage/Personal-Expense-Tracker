@@ -1,47 +1,13 @@
 <?php
-include("session.php");
-$exp_fetched = mysqli_query($con, "SELECT * FROM expenses WHERE user_id = '$userid'");
-
-if (isset($_POST['save'])) {
-    $fname = $_POST['first_name'];
-    $lname = $_POST['last_name'];
-
-    $sql = "UPDATE users SET firstname = '$fname', lastname='$lname' WHERE user_id='$userid'";
-    if (mysqli_query($con, $sql)) {
-        echo "Records were updated successfully.";
-    } else {
-        echo "ERROR: Could not able to execute $sql. " . mysqli_error($con);
-    }
-    header('location: profile.php');
+include('session.php');
+$error = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $fname = trim((string)($_POST['first_name'] ?? '')); $lname = trim((string)($_POST['last_name'] ?? ''));
+    if (!$fname || strlen($fname) > 50 || !$lname || strlen($lname) > 25) $error = 'Enter first and last names within the displayed limits.';
+    else { db_query('UPDATE users SET firstname = ?, lastname = ? WHERE user_id = ?', [$fname, $lname, $userid]); redirect('profile.php'); }
 }
-
-if (isset($_POST['but_upload'])) {
-
-    $name = $_FILES['file']['name'];
-    $target_dir = "uploads/";
-    $target_file = $target_dir . basename($_FILES["file"]["name"]);
-
-    // Select file type
-    $imageFileType = strtolower(pathinfo($target_file, PATHINFO_EXTENSION));
-
-    // Valid file extensions
-    $extensions_arr = array("jpg", "jpeg", "png", "gif");
-
-    // Check extension
-    if (in_array($imageFileType, $extensions_arr)) {
-
-        // Insert record
-        $query = "UPDATE users SET profile_path = '$name' WHERE user_id='$userid'";
-        mysqli_query($con, $query);
-
-        // Upload file
-        move_uploaded_file($_FILES['file']['tmp_name'], $target_dir . $name);
-
-        header("Refresh: 0");
-    }
-}
-
 ?>
+
 <!DOCTYPE html>
 <html lang="en">
 
@@ -81,8 +47,8 @@ if (isset($_POST['but_upload'])) {
     <div class="border-right" id="sidebar-wrapper">
       <div class="user">
         <img class="img img-fluid rounded-circle" src="uploads\default_profile.png" width="120">
-        <h5><?php echo $username ?></h5>
-        <p><?php echo $useremail ?></p>
+        <h5><?php echo e($username); ?></h5>
+        <p><?php echo e($useremail); ?></p>
       </div>
       <div class="sidebar-heading">Management</div>
       <div class="list-group list-group-flush">
@@ -115,22 +81,15 @@ if (isset($_POST['but_upload'])) {
             </nav>
 
             <div class="container-fluid">
+                <p><a href="change_password.php">Change password</a></p>
+                <?php if ($error): ?><p role="alert"><?php echo e($error); ?></p><?php endif; ?>
                 <div class="row justify-content-center">
                     <div class="col-md-6">
-                        <form class="form" method="post" action="" enctype='multipart/form-data'>
-                            <div class="text-center mt-3">
-                                <img src="uploads\default_profile.png" class="text-center img img-fluid rounded-circle avatar" width="120" alt="Profile Picture">
-                            </div>
-                            <div class="input-group col-md mb-3 mt-3">
-                                
-                            </div>
-
-
-                        </form>
+                        <p>Profiles use a default avatar in this version.</p>
 
 
                         
-                        <form class="form" action="" method="post" id="registrationForm" autocomplete="off">
+                        <form class="form" action="" method="post" id="registrationForm" autocomplete="off"><?php echo csrf_field(); ?>
                             <div class="row">
                                 <div class="col">
                                     <div class="form-group">
@@ -139,7 +98,7 @@ if (isset($_POST['but_upload'])) {
                                             <label for="first_name">
                                                 First name
                                             </label>
-                                            <input type="text" class="form-control" name="first_name" id="first_name" placeholder="First Name" value="<?php echo $firstname; ?>">
+                                            <input type="text" class="form-control" name="first_name" id="first_name" placeholder="First Name" value="<?php echo e($firstname); ?>">
                                         </div>
                                     </div>
                                 </div>
@@ -150,7 +109,7 @@ if (isset($_POST['but_upload'])) {
                                             <label for="last_name">
                                                 Last name
                                             </label>
-                                            <input type="text" class="form-control" name="last_name" id="last_name" value="<?php echo $lastname; ?>" placeholder="Last Name">
+                                            <input type="text" class="form-control" name="last_name" id="last_name" value="<?php echo e($lastname); ?>" placeholder="Last Name">
                                         </div>
                                     </div>
                                 </div>
@@ -161,7 +120,7 @@ if (isset($_POST['but_upload'])) {
                                     <label for="email">
                                         Email
                                     </label>
-                                    <input type="email" class="form-control" name="email" id="email" value="<?php echo $useremail; ?>" disabled>
+                                    <input type="email" class="form-control" name="email" id="email" value="<?php echo e($useremail); ?>" disabled>
                                 </div>
                             </div>
                             <div class="form-group">
