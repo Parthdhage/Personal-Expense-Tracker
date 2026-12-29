@@ -28,3 +28,15 @@ function matches_password(string $password, string $stored): bool {
     return password_verify($password, $stored);
 }
 function redirect(string $path): never { header('Location: ' . $path, true, 303); exit; }
+
+function login_retry_after(array $session, int $now): int {
+    return max(0, (int)($session['login_retry_at'] ?? 0) - $now);
+}
+function record_login_failure(array &$session, int $now): void {
+    $count = min(10, (int)($session['login_failures'] ?? 0) + 1);
+    $session['login_failures'] = $count;
+    if ($count >= 5) $session['login_retry_at'] = $now + min(60, 2 ** ($count - 4));
+}
+function clear_login_failures(array &$session): void {
+    unset($session['login_failures'], $session['login_retry_at']);
+}

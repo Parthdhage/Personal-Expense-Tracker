@@ -22,7 +22,7 @@ switch ($selectedSort) {
 $orderByClause = $sortColumn ? "ORDER BY $sortColumn" : '';
 
 // Perform the SQL query with the sorting
-$exp_fetched = mysqli_query($con, "SELECT * FROM expenses WHERE user_id = '$userid' $orderByClause");
+$exp_fetched = db_query("SELECT * FROM expenses WHERE user_id = ? $orderByClause", [$userid]);
 ?>
 <!DOCTYPE html>
 <html lang="en">

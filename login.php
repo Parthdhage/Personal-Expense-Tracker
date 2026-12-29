@@ -2,6 +2,10 @@
 require('config.php');
 $errormsg = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (login_retry_after($_SESSION, time()) > 0) {
+        http_response_code(429);
+        $errormsg = 'Too many attempts. Wait before trying again.';
+    } else {
     $email = trim((string)($_POST['email'] ?? ''));
     $password = (string)($_POST['password'] ?? '');
     $user = db_query('SELECT user_id, password FROM users WHERE email = ?', [$email])->fetch_assoc();
@@ -9,11 +13,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (password_needs_rehash($user['password'], PASSWORD_DEFAULT)) {
             db_query('UPDATE users SET password = ? WHERE user_id = ?', [password_hash($password, PASSWORD_DEFAULT), (int)$user['user_id']]);
         }
+        clear_login_failures($_SESSION);
         session_regenerate_id(true);
         $_SESSION['user_id'] = (int)$user['user_id']; unset($_SESSION['csrf']);
         redirect('index.php');
     }
+    record_login_failure($_SESSION, time());
     $errormsg = 'Email or password is incorrect.';
+    }
 }
 ?>
 
@@ -91,10 +98,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <p class="hint-text">Login Panel</p>
       <?php if ($errormsg): ?><p role="alert"><?php echo e($errormsg); ?></p><?php endif; ?>
       <div class="form-group">
-        <input type="text" name="email" class="form-control" placeholder="Email" required="required">
+        <input type="text" name="email" autocomplete="username" class="form-control" placeholder="Email" required="required">
       </div>
       <div class="form-group">
-        <input type="password" name="password" class="form-control" placeholder="Password" required="required">
+        <input type="password" name="password" autocomplete="current-password" class="form-control" placeholder="Password" required="required">
       </div>
       <div class="form-group">
         <button type="submit" class="btn btn-success btn-block" style="border-radius:0%;">Login</button>
