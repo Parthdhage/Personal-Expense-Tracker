@@ -35,3 +35,5 @@ Also syntax-check PHP files and manually verify registration, login, password ch
 This remains a local learning app. Production hosting, password recovery, login rate limiting, backups and auditing are outside its current scope.
 
 ![Original dashboard](uploads/Home-Page.png)
+
+Login failures now trigger a capped session-local backoff. This is only a lightweight local mitigation, not distributed brute-force protection; production hosting needs shared account/IP rate limits. The expense list now uses a bound user ID. Existing MD5 demo hashes are still migrated at successful login; reset or remove remaining legacy accounts before deploying publicly.
